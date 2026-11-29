@@ -58,7 +58,7 @@ AleOptimizer::AleOptimizer(const std::string &speciesTreeFile,
 }
 
 void AleOptimizer::randomizeRoot() {
-  assert(getCurrentStep() == AleStep::SpeciesTreeOpt);
+  assert(getCurrentStep() == AleStep::Init);
   auto &speciesTree = getSpeciesTree();
   auto N = speciesTree.getTree().getNodeNumber();
   for (unsigned int i = 0; i < N * N; ++i) {
@@ -72,7 +72,7 @@ void AleOptimizer::randomizeRoot() {
 }
 
 void AleOptimizer::randomizeTopology() {
-  assert(getCurrentStep() == AleStep::SpeciesTreeOpt);
+  assert(getCurrentStep() == AleStep::Init);
   auto &speciesTree = getSpeciesTree();
   auto N = speciesTree.getTree().getNodeNumber();
   for (unsigned int i = 0; i < N * N; ++i) {
