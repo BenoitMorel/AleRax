@@ -409,7 +409,11 @@ void runSpeciesTreeSearch(const AleArguments &args,
                           AleOptimizer &speciesTreeOptimizer) {
   Logger::info << std::endl;
   Logger::timed << "Start the species tree optimization..." << std::endl;
-  if (args.randomSpeciesRoot) {
+  if (args.randomSpeciesTopo) {
+    Logger::info << std::endl;
+    Logger::timed << "Random tree topology!" << std::endl;
+    speciesTreeOptimizer.randomizeTopology();
+  } else if (args.randomSpeciesRoot) {
     Logger::info << std::endl;
     Logger::timed << "Random root position!" << std::endl;
     speciesTreeOptimizer.randomizeRoot();

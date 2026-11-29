@@ -59,13 +59,31 @@ AleOptimizer::AleOptimizer(const std::string &speciesTreeFile,
 
 void AleOptimizer::randomizeRoot() {
   assert(getCurrentStep() == AleStep::SpeciesTreeOpt);
-  auto N = getSpeciesTree().getTree().getInnerNodeNumber();
-  for (unsigned int i = 0; i < N; ++i) {
+  auto &speciesTree = getSpeciesTree();
+  auto N = speciesTree.getTree().getNodeNumber();
+  for (unsigned int i = 0; i < N * N; ++i) {
     auto direction = Random::getUInt() % 4;
-    if (SpeciesTreeOperator::canChangeRoot(getSpeciesTree(), direction)) {
-      SpeciesTreeOperator::changeRoot(getSpeciesTree(), direction);
+    if (SpeciesTreeOperator::canChangeRoot(speciesTree, direction)) {
+      SpeciesTreeOperator::changeRoot(speciesTree, direction);
     }
   }
+  Logger::timed << "Random root ll=" << getEvaluator().computeLikelihood()
+                << std::endl;
+}
+
+void AleOptimizer::randomizeTopology() {
+  assert(getCurrentStep() == AleStep::SpeciesTreeOpt);
+  auto &speciesTree = getSpeciesTree();
+  auto N = speciesTree.getTree().getNodeNumber();
+  for (unsigned int i = 0; i < N * N; ++i) {
+    auto prune = Random::getUInt(0, N - 1);
+    auto regraft = Random::getUInt(0, N - 1);
+    if (SpeciesTreeOperator::canApplySPRMove(speciesTree, prune, regraft)) {
+      SpeciesTreeOperator::applySPRMove(speciesTree, prune, regraft);
+    }
+  }
+  Logger::timed << "Random topology ll=" << getEvaluator().computeLikelihood()
+                << std::endl;
 }
 
 void AleOptimizer::optimize() {

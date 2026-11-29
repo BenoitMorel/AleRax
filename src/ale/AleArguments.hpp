@@ -103,5 +103,6 @@ public:
 
   // experimental
   bool randomSpeciesRoot;
+  bool randomSpeciesTopo;
   bool optVerbose;
 };

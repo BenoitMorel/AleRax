@@ -32,7 +32,7 @@ AleArguments::AleArguments(int iargc, char **iargv)
       maxCladeSplitRatio(DEFAULT_MAX_SPLIT_RATIO),
       sampleFrequency(DEFAULT_SAMPLE_FREQUENCY), output("alerax_output"),
       geneTreeSamples(100), cleanupCCP(false), seed(123),
-      randomSpeciesRoot(false), optVerbose(false) {
+      randomSpeciesRoot(false), randomSpeciesTopo(false), optVerbose(false) {
   if (argc == 1) {
     printHelp();
     ParallelContext::abort(0);
@@ -126,6 +126,8 @@ AleArguments::AleArguments(int iargc, char **iargv)
       seed = atoi(argv[++i]);
     } else if (arg == "--randomize-species-root") {
       randomSpeciesRoot = true;
+    } else if (arg == "--randomize-species-topology") {
+      randomSpeciesTopo = true;
     } else if (arg == "--verbose-opt") {
       optVerbose = true;
       /* start recently renamed options */
@@ -326,7 +328,10 @@ void AleArguments::printSummary() const {
                  << "gene tree distributions" << std::endl;
     break;
   }
-  if (randomSpeciesRoot) {
+  if (randomSpeciesTopo) {
+    Logger::info << "\tAleRax will randomize the starting species tree topology"
+                 << std::endl;
+  } else if (randomSpeciesRoot) {
     Logger::info << "\tAleRax will randomize the starting species tree rooting"
                  << std::endl;
   }
@@ -413,6 +418,7 @@ void AleArguments::printHelp() const {
   Logger::info << "\t--species-tree-search {HYBRID, REROOT, SKIP}" << std::endl;
   Logger::info << "\t--infer-speciation-order" << std::endl;
   Logger::info << "\t--randomize-species-root" << std::endl;
+  Logger::info << "\t--randomize-species-topology" << std::endl;
 
   Logger::info << "Trimming options:" << std::endl;
   Logger::info << "\t--min-covered-species <int>" << std::endl;
@@ -486,6 +492,12 @@ void AleArguments::checkValid() const {
       Logger::info << "\nError: species tree root inference is not compatible "
                    << "with --model-parametrization <filename>" << std::endl;
     }
+  }
+  if ((randomSpeciesRoot || randomSpeciesTopo) &&
+      transferConstraint == TransferConstaint::RELDATED) {
+    ok = false;
+    Logger::info << "\nError: species tree randomization is not compatible "
+                 << "with --transfer-constraint RELDATED" << std::endl;
   }
   // recmodel block
   if (reconciliationModelStr != "UndatedDTL") {
