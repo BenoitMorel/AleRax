@@ -13,17 +13,17 @@ public:
   AleArguments(int iargc, char **iargv);
 
   /**
-   *  Print AleRax' help message
+   *  Print AleRax help message
    */
   void printHelp() const;
 
   /**
-   *  Return the command line used to call the AleRax' executable
+   *  Return the command line used to call the AleRax executable
    */
-  const std::string getCommand() const;
+  std::string getCommand() const;
 
   /**
-   *  Print the command line used to call the AleRax' executable
+   *  Print the command line used to call the AleRax executable
    */
   void printCommand() const;
 
@@ -41,12 +41,12 @@ public:
 
   /**
    *  Check that the arguments are compatible with each other.
-   *  If not, terminates the program with an explicit error message
+   *  If not, terminate the program with an explicit error message
    */
   void checkValid() const;
 
 public:
-  // the parameters of the main() function
+  // parameters of the main() function
   int argc;
   char **argv;
 
@@ -88,7 +88,6 @@ public:
   unsigned int highwayCandidatesStep2;
 
   // trimming
-  bool skipFamilyFiltering;
   unsigned int minCoveredSpecies;
   double trimFamilyRatio;
   double maxCladeSplitRatio;

@@ -66,10 +66,7 @@ void checkEnoughFamilies(const Families &families) {
  *  - check that the gene tree files exist
  *  - if set, check that the mapping files exist
  */
-void filterInvalidFamilies(const AleArguments &args, Families &families) {
-  if (args.skipFamilyFiltering) {
-    return;
-  }
+void filterInvalidFamilies(Families &families) {
   Logger::timed << "Checking families..." << std::endl;
   Families validFamilies;
   for (const auto &family : families) {
@@ -515,7 +512,7 @@ void run(AleArguments &args) {
     family.ccpFile = FileSystem::joinPaths(ccpDir, family.name + ".ccp");
   }
   if (!checkpointDetected) {
-    filterInvalidFamilies(args, families);
+    filterInvalidFamilies(families);
     generateCCPs(args, families, ccpDimensionFile);
     trimFamilies(args, families);
     initStartingSpeciesTree(args, families);
@@ -583,7 +580,6 @@ void run(AleArguments &args) {
   if (args.cleanupCCP) {
     cleanupCCPs(families);
   }
-  args.printWarning();
   Logger::timed << "End of AleRax execution" << std::endl;
 }
 

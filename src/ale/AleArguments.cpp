@@ -27,7 +27,6 @@ AleArguments::AleArguments(int iargc, char **iargv)
       recOpt(RecOpt::LBFGSB), fixRates(false), skipThoroughRates(false),
       highways(false), highwayCandidatesStep1(DEFAULT_HIGHWAY_CANDIDATES_1),
       highwayCandidatesStep2(DEFAULT_HIGHWAY_CANDIDATES_2),
-      skipFamilyFiltering(false),
       minCoveredSpecies(DEFAULT_MIN_COVERED_SPECIES),
       trimFamilyRatio(DEFAULT_TRIM_FAMILY_RATIO),
       maxCladeSplitRatio(DEFAULT_MAX_SPLIT_RATIO),
@@ -40,9 +39,8 @@ AleArguments::AleArguments(int iargc, char **iargv)
   }
   auto printDeprecated = [](const std::string &oldArg,
                             const std::string &newArg) {
-    Logger::info << "Warning: " << oldArg
-                 << " is deprecated and has been replaced with " << newArg
-                 << std::endl;
+    Logger::info << "Warning: " << oldArg << " is deprecated and "
+                 << "has been replaced with " << newArg << std::endl;
   };
   for (int i = 1; i < argc; ++i) {
     std::string arg(argv[i]);
@@ -74,16 +72,10 @@ AleArguments::AleArguments(int iargc, char **iargv)
       noDL = true;
     } else if (arg == "--no-tl") {
       noTL = true;
+    } else if (arg == "--fixed-point-iterations") {
+      fixedPointIterations = atoi(argv[++i]);
     } else if (arg == "--memory-savings") {
       memorySavings = true;
-    } else if (arg == "--fixed-point-iterations") {
-      auto iterations = atoi(argv[++i]);
-      if (iterations < 1) {
-        Logger::info << "\n--fixed-point-iterations must be at least 1 but is "
-                     << iterations << std::endl;
-        ParallelContext::abort(0);
-      }
-      fixedPointIterations = static_cast<unsigned int>(iterations);
     } else if (arg == "--d") {
       d = atof(argv[++i]);
     } else if (arg == "--l") {
@@ -120,8 +112,6 @@ AleArguments::AleArguments(int iargc, char **iargv)
       highwayCandidatesStep1 = atoi(argv[++i]);
     } else if (arg == "--highway-candidates-step2") {
       highwayCandidatesStep2 = atoi(argv[++i]);
-    } else if (arg == "--skip-family-filtering") {
-      skipFamilyFiltering = true;
     } else if (arg == "--min-covered-species") {
       minCoveredSpecies = atof(argv[++i]);
     } else if (arg == "--trim-ratio") {
@@ -134,7 +124,7 @@ AleArguments::AleArguments(int iargc, char **iargv)
       cleanupCCP = true;
     } else if (arg == "--seed") {
       seed = atoi(argv[++i]);
-    } else if (arg == "--random-species-root") {
+    } else if (arg == "--randomize-species-root") {
       randomSpeciesRoot = true;
     } else if (arg == "--verbose-opt") {
       optVerbose = true;
@@ -177,7 +167,7 @@ AleArguments::AleArguments(int iargc, char **iargv)
   }
 }
 
-const std::string AleArguments::getCommand() const {
+std::string AleArguments::getCommand() const {
   auto cmd = std::string(argv[0]);
   for (int i = 1; i < argc; ++i) {
     cmd += " " + std::string(argv[i]);
@@ -190,7 +180,7 @@ void AleArguments::printCommand() const {
   Logger::info << getCommand() << std::endl << std::endl;
 }
 
-static std::string getOnOff(bool isOn) { return isOn ? "ON" : "OFF"; }
+static std::string getOnOff(bool isOn) { return (isOn) ? "ON" : "OFF"; }
 
 void AleArguments::printSummary() const {
   Logger::timed << "Run settings:" << std::endl;
@@ -275,6 +265,10 @@ void AleArguments::printSummary() const {
     Logger::info << "\tStarting model rates (d,l,t) = (" << d << "," << l << ","
                  << t << ") will not be optimized" << std::endl;
   }
+  if (skipThoroughRates) {
+    Logger::info << "\tThorough final model rate optimization will be skipped"
+                 << std::endl;
+  }
   Logger::info << "\tPrune species mode: " << getOnOff(pruneSpeciesTree)
                << std::endl;
   if (fractionMissingFile.size()) {
@@ -331,6 +325,10 @@ void AleArguments::printSummary() const {
     Logger::info << "infer the optimal species tree topology from the "
                  << "gene tree distributions" << std::endl;
     break;
+  }
+  if (randomSpeciesRoot) {
+    Logger::info << "\tAleRax will randomize the starting species tree rooting"
+                 << std::endl;
   }
   if (inferSpeciationOrders) {
     Logger::info << "\tAleRax will estimate the relative order of speciation "
@@ -397,7 +395,9 @@ void AleArguments::printHelp() const {
                << std::endl;
   Logger::info << "\t--rate-optimizer {LBFGSB, GRADIENT, SIMPLEX, GSL_SIMPLEX}"
                << std::endl;
+  Logger::info << "\t--d/l/t <value>" << std::endl;
   Logger::info << "\t--fix-rates" << std::endl;
+  Logger::info << "\t--skip-thorough-rates" << std::endl;
   Logger::info << "\t--verbose-opt" << std::endl;
   Logger::info << "\t--gene-tree-rooting {UNIFORM, MAD, ROOTED}" << std::endl;
   Logger::info << "\t--origination {UNIFORM, ROOT, LCA, OPTIMIZE}" << std::endl;
@@ -412,6 +412,7 @@ void AleArguments::printHelp() const {
   Logger::info << "Search strategy options:" << std::endl;
   Logger::info << "\t--species-tree-search {HYBRID, REROOT, SKIP}" << std::endl;
   Logger::info << "\t--infer-speciation-order" << std::endl;
+  Logger::info << "\t--randomize-species-root" << std::endl;
 
   Logger::info << "Trimming options:" << std::endl;
   Logger::info << "\t--min-covered-species <int>" << std::endl;
@@ -432,17 +433,33 @@ void AleArguments::printHelp() const {
 }
 
 void AleArguments::printWarning() const {
-  if (transferConstraint == TransferConstaint::NONE) {
-    Logger::info << std::string(112, '!') << std::endl;
-    Logger::info << "! WARNING: --transfer-constraint NONE is biologically "
-                 << "nonsensical and should be used for testing purposes only !"
+  if (speciesSearchStrategy != SpeciesSearchStrategy::SKIP &&
+      (modelParametrization == ModelParametrization::PER_SPECIES ||
+       modelParametrization == ModelParametrization::ORIGINATION_PER_SPECIES)) {
+    Logger::info << "\nWARNING: per-species rates are not continually updated "
+                 << "during species tree search. Use with caution!\n"
                  << std::endl;
-    Logger::info << std::string(112, '!') << std::endl;
+  }
+  if (transferConstraint == TransferConstaint::NONE) {
+    Logger::info << "\nWARNING: --transfer-constraint NONE is biologically "
+                 << "nonsensical. Use for testing purposes only!\n"
+                 << std::endl;
   }
 }
 
 void AleArguments::checkValid() const {
   bool ok = true;
+  // unspecified args
+  if (families.empty()) {
+    ok = false;
+    Logger::info << "\nError: please specify the families file "
+                 << "with --families <FAMILIES FILE>" << std::endl;
+  }
+  if (speciesTree.empty()) {
+    ok = false;
+    Logger::info << "\nError: please specify the species tree file or algo "
+                 << "with --species-tree <SPECIES TREE>" << std::endl;
+  }
   // species tree block
   if (speciesSearchStrategy == SpeciesSearchStrategy::HYBRID) {
     if (transferConstraint == TransferConstaint::RELDATED) {
@@ -497,6 +514,11 @@ void AleArguments::checkValid() const {
     ok = false;
     Logger::info << "\nError: --no-dup cannot be used "
                  << "with --no-tl" << std::endl;
+  }
+  if (fixedPointIterations < 1) {
+    ok = false;
+    Logger::info << "\nError: --fixed-point-iterations can only take "
+                 << "values >= 1" << std::endl;
   }
   if (d <= 0.0 || l <= 0.0 || t <= 0.0) {
     ok = false;
