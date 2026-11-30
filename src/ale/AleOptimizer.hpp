@@ -35,9 +35,10 @@ public:
   /**
    *  Species tree search functions
    */
-  // Randomly pick a branch in the species tree and reroot it
-  // at this branch
+  // Apply a series of random root moves to the species tree
   void randomizeRoot();
+  // Apply a series of random SPR moves to the species tree
+  void randomizeTopology();
   // Optimize the species tree topology
   void optimize();
   // Optimize the species tree rooting

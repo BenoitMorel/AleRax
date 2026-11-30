@@ -405,16 +405,23 @@ void initCheckpoint(const AleArguments &args, const Families &families,
   AleState::writeCheckpointFamilies(families, ckpDir);
 }
 
-void runSpeciesTreeSearch(const AleArguments &args,
-                          AleOptimizer &speciesTreeOptimizer) {
-  Logger::info << std::endl;
-  Logger::timed << "Start the species tree optimization..." << std::endl;
-  if (args.randomSpeciesRoot) {
+void runSpeciesTreeRandomization(const AleArguments &args,
+                                 AleOptimizer &speciesTreeOptimizer) {
+  if (args.randomSpeciesTopo) {
+    Logger::info << std::endl;
+    Logger::timed << "Random tree topology!" << std::endl;
+    speciesTreeOptimizer.randomizeTopology();
+  } else if (args.randomSpeciesRoot) {
     Logger::info << std::endl;
     Logger::timed << "Random root position!" << std::endl;
     speciesTreeOptimizer.randomizeRoot();
   }
-  // Species tree search or root search
+}
+
+void runSpeciesTreeSearch(const AleArguments &args,
+                          AleOptimizer &speciesTreeOptimizer) {
+  Logger::info << std::endl;
+  Logger::timed << "Start the species tree optimization..." << std::endl;
   switch (args.speciesSearchStrategy) {
   case SpeciesSearchStrategy::HYBRID:
     speciesTreeOptimizer.optimize();
@@ -536,6 +543,7 @@ void run(AleArguments &args) {
       args.optVerbose, args.output);
   if (!checkpointDetected) {
     initCheckpoint(args, families, ckpDir);
+    runSpeciesTreeRandomization(args, speciesTreeOptimizer);
     speciesTreeOptimizer.setCurrentStep(AleStep::SpeciesTreeOpt);
     speciesTreeOptimizer.saveCheckpoint();
   }
