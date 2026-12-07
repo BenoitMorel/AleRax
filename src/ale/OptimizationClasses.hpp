@@ -44,7 +44,7 @@ public:
   /**
    *  Accessor
    *  @param paramType e.g. 'D', 'L', 'T', etc.
-   *  @param speciesNodeIndex The index of the corresponding species branch
+   *  @param speciesNodeIndex The index of a species branch
    */
   unsigned int getClass(char paramType, unsigned int speciesNodeIndex) const {
     return _classes.at(paramType)[speciesNodeIndex];
@@ -56,13 +56,13 @@ public:
   unsigned int getFreeParameters() const { return _classNumber; }
 
 private:
-  // _classes[paramType][speciesNodeIndex] = integer representing the
-  // corresponding class
-  std::unordered_map<char, std::vector<unsigned int>> _classes;
   // list of the represented parameter types (e.g. [D, L, T])
   std::vector<char> _allTypes;
   // indices of the elements of _allTypes
   std::unordered_map<char, unsigned int> _allTypeIndices;
+  // _classes[paramType][speciesNodeIndex] == integer representing the
+  // corresponding optimization class
+  std::unordered_map<char, std::vector<unsigned int>> _classes;
   // number of optimization classes (number of free parameters in the model)
   unsigned int _classNumber;
 };
