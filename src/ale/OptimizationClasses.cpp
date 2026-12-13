@@ -28,7 +28,7 @@ static void extractSpeciesToCatRecursive(
 
 static void fillFromOptimizationClassFile(
     const std::string &optimizationClassFile,
-    const std::unordered_set<std::string> &allSpeciesLabels,
+    const std::unordered_set<std::string> &fixedCladeLabels,
     const std::vector<char> &allTypes, const std::string &rootLabel,
     std::map<char, std::map<std::string, unsigned int>> &labelToCat,
     unsigned int &classNumber) {
@@ -63,10 +63,10 @@ static void fillFromOptimizationClassFile(
                     << "is by default in the 'others' class)" << std::endl;
       ParallelContext::abort(1);
     }
-    if (allSpeciesLabels.find(speciesLabel) == allSpeciesLabels.end()) {
+    if (fixedCladeLabels.find(speciesLabel) == fixedCladeLabels.end()) {
       Logger::error << "Error: label " << speciesLabel << " in file "
-                    << optimizationClassFile << " is not in the species tree"
-                    << std::endl;
+                    << optimizationClassFile << " does not correspond to "
+                    << "any fixed species clade" << std::endl;
       ParallelContext::abort(1);
     }
     if (!(iss >> paramTypes)) {
@@ -155,6 +155,7 @@ OptimizationClasses::OptimizationClasses(
   auto N = speciesTree.getNodeNumber();
   std::string rootLabel(speciesTree.getRoot()->label);
   auto allSpeciesLabels = speciesTree.getLabels(false);
+  auto fixedCladeLabels = speciesTree.getFixedCladeLabels();
   std::map<char, std::map<std::string, unsigned int>> labelToCat;
   for (unsigned int i = 0; i < _allTypes.size(); ++i) {
     auto paramType = _allTypes[i];
@@ -179,7 +180,7 @@ OptimizationClasses::OptimizationClasses(
                          _classNumber);
     break;
   case ModelParametrization::CUSTOM:
-    fillFromOptimizationClassFile(optimizationClassFile, allSpeciesLabels,
+    fillFromOptimizationClassFile(optimizationClassFile, fixedCladeLabels,
                                   _allTypes, rootLabel, labelToCat,
                                   _classNumber);
     break;

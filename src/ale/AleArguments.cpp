@@ -57,6 +57,8 @@ AleArguments::AleArguments(int iargc, char **iargv)
     } else if (arg == "--species-tree-search") {
       speciesSearchStrategy =
           ArgumentsHelper::strToSpeciesSearchStrategy(std::string(argv[++i]));
+    } else if (arg == "--species-tree-constraints") {
+      speciesConstraintFile = std::string(argv[++i]);
     } else if (arg == "--infer-speciation-order") {
       inferSpeciationOrders = true;
     } else if (arg == "-g" || arg == "--gene-tree-samples") {
@@ -328,6 +330,10 @@ void AleArguments::printSummary() const {
                  << "gene tree distributions" << std::endl;
     break;
   }
+  if (speciesConstraintFile.size()) {
+    Logger::info << "\tSpecies tree constraint file: " << speciesConstraintFile
+                 << std::endl;
+  }
   if (randomSpeciesTopo) {
     Logger::info << "\tAleRax will randomize the starting species tree topology"
                  << std::endl;
@@ -416,6 +422,7 @@ void AleArguments::printHelp() const {
 
   Logger::info << "Search strategy options:" << std::endl;
   Logger::info << "\t--species-tree-search {HYBRID, REROOT, SKIP}" << std::endl;
+  Logger::info << "\t--species-tree-constraints <filepath>" << std::endl;
   Logger::info << "\t--infer-speciation-order" << std::endl;
   Logger::info << "\t--randomize-species-root" << std::endl;
   Logger::info << "\t--randomize-species-topology" << std::endl;
@@ -467,31 +474,25 @@ void AleArguments::checkValid() const {
                  << "with --species-tree <SPECIES TREE>" << std::endl;
   }
   // species tree block
-  if (speciesSearchStrategy == SpeciesSearchStrategy::HYBRID) {
-    if (transferConstraint == TransferConstaint::RELDATED) {
-      ok = false;
-      Logger::info << "\nError: species tree search is not compatible "
-                   << "with --transfer-constraint RELDATED" << std::endl;
-    }
-    if (modelParametrization == ModelParametrization::CUSTOM) {
-      ok = false;
-      Logger::info << "\nError: species tree search is not compatible "
-                   << "with --model-parametrization <filename>" << std::endl;
-    }
+  if (speciesSearchStrategy == SpeciesSearchStrategy::HYBRID &&
+      transferConstraint == TransferConstaint::RELDATED) {
+    ok = false;
+    Logger::info << "\nError: species tree search is not compatible "
+                 << "with --transfer-constraint RELDATED" << std::endl;
   }
-  if (speciesSearchStrategy == SpeciesSearchStrategy::REROOT) {
-    if (transferConstraint == TransferConstaint::RELDATED &&
-        !inferSpeciationOrders) {
-      ok = false;
-      Logger::info << "\nError: species tree root inference is not compatible "
-                   << "with --transfer-constraint RELDATED unless "
-                   << "using --infer-speciation-order" << std::endl;
-    }
-    if (modelParametrization == ModelParametrization::CUSTOM) {
-      ok = false;
-      Logger::info << "\nError: species tree root inference is not compatible "
-                   << "with --model-parametrization <filename>" << std::endl;
-    }
+  if (speciesSearchStrategy == SpeciesSearchStrategy::REROOT &&
+      transferConstraint == TransferConstaint::RELDATED &&
+      !inferSpeciationOrders) {
+    ok = false;
+    Logger::info << "\nError: species tree root inference is not compatible "
+                 << "with --transfer-constraint RELDATED unless "
+                 << "using --infer-speciation-order" << std::endl;
+  }
+  if (speciesConstraintFile.size() &&
+      speciesTreeAlgorithm != SpeciesTreeAlgorithm::User) {
+    ok = false;
+    Logger::info << "\nError: constrained species tree search requires "
+                 << "a user-provided starting species tree" << std::endl;
   }
   if ((randomSpeciesRoot || randomSpeciesTopo) &&
       transferConstraint == TransferConstaint::RELDATED) {
