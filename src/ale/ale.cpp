@@ -22,7 +22,7 @@
 #include "AleOptimizer.hpp"
 #include "TrimFamilies.hpp"
 
-const char *version = "AleRax v1.5.0";
+const char *version = "AleRax v1.5.1";
 
 /**
  *  Create AleRax top directories
